@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090e18">
+  <title>代号：赤色黎明</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090e18;--panel:rgba(13,20,33,.93);--line:rgba(148,185,220,.2);--blue:#43c9ff;--red:#ff5964;--gold:#ffca66;--muted:#93a6bc}
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);color:#eef6ff;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+    button{font:inherit;color:inherit}
+    #game{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 42% 42%,#182536,#090e18 75%)}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    .glass{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #0008,inset 0 1px #ffffff12;backdrop-filter:blur(14px)}
+    #top{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:22px;padding:10px 18px;white-space:nowrap;pointer-events:none}
+    .stat{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 8px}
+    .stat small{color:var(--muted);font-size:11px}.stat b{font-size:18px;font-variant-numeric:tabular-nums}
+    #credits{color:var(--gold)}#power{color:var(--blue)}
+    #objective{position:absolute;top:86px;left:16px;padding:11px 15px;max-width:min(360px,calc(100vw - 32px));pointer-events:none}
+    #objective strong{color:var(--blue);display:block;margin-bottom:3px}
+    #side{position:absolute;right:14px;top:14px;bottom:14px;width:278px;padding:12px;display:flex;flex-direction:column;gap:10px}
+    #side h2{font-size:13px;margin:2px 0;color:#d9e9fa;letter-spacing:.08em}
+    #minimap{width:100%;height:110px;border-radius:9px;background:#0a121b;border:1px solid var(--line)}
+    #selection{padding:9px 10px;border-radius:9px;background:#111b2b;color:#dbe9f5;min-height:42px}
+    #selection small{display:block;color:var(--muted)}
+    #actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;overflow:auto;align-content:start}
+    .action{min-height:59px;text-align:left;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:#172337;cursor:pointer;touch-action:manipulation;transition:.15s}
+    .action:hover,.action:focus-visible{border-color:var(--blue);background:#1b3045}
+    .action:disabled{opacity:.42;cursor:not-allowed}
+    .action .icon{font-size:20px;margin-right:5px}.action strong{font-size:12px}.action small{display:block;margin-top:3px;color:var(--gold);font-size:11px}
+    #help{color:var(--muted);font-size:11px;margin-top:auto;line-height:1.55}
+    #controls{position:absolute;left:14px;bottom:14px;display:flex;align-items:center;gap:8px;padding:9px}
+    .control{border:1px solid var(--line);border-radius:9px;background:#172337;padding:8px 11px;cursor:pointer;touch-action:manipulation}
+    .control.active{border-color:var(--blue);color:var(--blue)}
+    #toast{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);background:#101a29ed;border:1px solid #5ecfff99;border-radius:12px;padding:12px 18px;box-shadow:0 8px 36px #0009;pointer-events:none;opacity:0;transition:opacity .2s;text-align:center;max-width:90vw}
+    #modal{position:absolute;inset:0;display:grid;place-items:center;background:#050912bb;backdrop-filter:blur(8px);padding:18px}
+    #modal[hidden]{display:none}
+    .dialog{width:min(440px,100%);padding:26px;text-align:center}
+    .dialog h1{font-size:clamp(25px,6vw,36px);margin:0 0 7px;background:linear-gradient(90deg,#f5fbff,#57cfff);color:transparent;background-clip:text}
+    .dialog p{color:#a7bacd;line-height:1.7;margin:8px 0 20px}
+    .primary{border:1px solid #5acbff99;border-radius:10px;background:linear-gradient(120deg,#087eb3,#263d83);padding:12px 18px;font-weight:700;cursor:pointer;touch-action:manipulation}
+    @media(max-width:720px){
+      #top{top:max(8px,env(safe-area-inset-top));gap:13px;padding:7px 12px}
+      .stat small{font-size:10px}.stat b{font-size:15px}
+      #objective{top:58px;left:8px;padding:7px 10px;font-size:12px}
+      #side{left:8px;right:8px;top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:auto;height:clamp(150px,27dvh,215px);padding:8px;display:grid;grid-template-columns:1fr 1.65fr;grid-template-rows:20px 1fr;gap:6px 9px}
+      #side h2{grid-column:1/-1;margin:0;font-size:11px}
+      #minimap{display:none}
+      #selection{grid-column:1;grid-row:2;font-size:12px;align-self:start}
+      #actions{grid-column:2;grid-row:2;grid-template-columns:repeat(3,minmax(70px,1fr));overflow:auto;align-content:start;gap:5px}
+      .action{min-height:50px;padding:5px 6px}.action .icon{font-size:17px}.action strong{font-size:10px}.action small{font-size:10px;margin-top:1px}
+      #help{display:none}
+      #controls{left:8px;bottom:calc(clamp(150px,27dvh,215px) + max(14px,env(safe-area-inset-bottom)));padding:5px;gap:4px}
+      .control{font-size:11px;padding:7px 9px}
+    }
+    @media(max-width:380px){#top{gap:8px}.stat{gap:0 5px}#actions{grid-template-columns:repeat(2,minmax(70px,1fr))}}
+  </style>
+</head>
+<body>
+<main id="game" aria-label="赤色黎明即时战略游戏">
+  <canvas id="world"></canvas>
+  <header id="top" class="glass">
+    <div class="stat"><small>战略资金</small><b id="credits">10,000</b></div>
+    <div class="stat"><small>战场态势</small><b id="power">准备就绪</b></div>
+  </header>
+  <div id="objective" class="glass"><strong>作战目标</strong><span>摧毁赤潮联军指挥中心。建造部队并点击敌军交战。</span></div>
+  <aside id="side" class="glass">
+    <h2>战术指挥 · 点击卡片生产 / 建造</h2>
+    <canvas id="minimap" width="250" height="110"></canvas>
+    <div id="selection"><small>当前选中</small><span>点击己方部队以指挥</span></div>
+    <div id="actions"></div>
+    <div id="help">电脑：左键选择/框选，右键移动或攻击；滚轮缩放，WASD 移动视野。<br>手机：点选部队，再点地图移动/攻击；建造后点地图部署。</div>
+  </aside>
+  <nav id="controls" class="glass" aria-label="部队指令">
+    <button class="control active" id="guard">警戒</button>
+    <button class="control" id="stop">停止</button>
+    <button class="control" id="cancel" hidden>取消建造</button>
+    <button class="control" id="menu">菜单</button>
+  </nav>
+  <div id="toast" role="status"></div>
+  <section id="modal">
+    <div class="dialog glass">
+      <h1 id="modalTitle">代号：赤色黎明</h1>
+      <p id="modalText">星穹盟军已在前线建立基地。训练部队、扩展战力，摧毁敌方指挥中心！<br>手机与电脑均可游玩。</p>
+      <button class="primary" id="start">进入战场</button>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const canvas = document.querySelector('#world'), ctx = canvas.getContext('2d');
+  const mini = document.querySelector('#minimap'), mctx = mini.getContext('2d');
+  const $ = (s) => document.querySelector(s);
+  const W = 1800, H = 1200, colors = {allies:'#48caff', enemy:'#ff5964'};
+  let dpr=1, vw=0, vh=0, cam={x:0,y:0,zoom:1}, credits=10000, selected=[], pending=null, started=false, paused=false, ended=false, last=performance.now(), elapsed=0, spawnTimer=20, toastTimer=0;
+  let entities=[], shots=[], particles=[], keys=new Set(), drag=null, pointer=null;
+  const defs={
+    power:{name:'聚变电厂',icon:'⚡',cost:400,kind:'building',hp:520,w:68,h:54},
+    refinery:{name:'矿石精炼厂',icon:'⛏️',cost:1000,kind:'building',hp:700,w:82,h:62},
+    barracks:{name:'战术兵营',icon:'♟️',cost:600,kind:'building',hp:560,w:68,h:54},
+    turret:{name:'防御炮塔',icon:'◉',cost:700,kind:'building',hp:460,w:48,h:42,range:230,damage:32,rate:.8},
+    infantry:{name:'突击步兵',icon:'🪖',cost:180,kind:'unit',hp:100,speed:82,range:150,damage:15,rate:.8},
+    tank:{name:'轻型坦克',icon:'▰',cost:650,kind:'unit',hp:340,speed:58,range:205,damage:42,rate:1.15}
+  };
+  const fresh=(id,team,x,y)=>{const d=defs[id]||{hp:1800,w:132,h:100};return {id,team,x,y,hp:d.hp,max:d.hp,selected:false,move:null,target:null,cd:Math.random()*.4,flash:0,...d};};
+  function reset(){
+    credits=10000;elapsed=0;spawnTimer=20;ended=false;paused=false;pending=null;selected=[];shots=[];particles=[];
+    entities=[
+      fresh('hq','allies',260,270),fresh('power','allies',375,250),fresh('refinery','allies',260,380),fresh('barracks','allies',385,385),
+      fresh('infantry','allies',490,345),fresh('infantry','allies',510,390),fresh('tank','allies',490,445),
+      fresh('hq','enemy',1510,900),fresh('power','enemy',1380,860),fresh('barracks','enemy',1510,760),
+      fresh('infantry','enemy',1360,940),fresh('tank','enemy',1320,900)
+    ];
+    entities.forEach(e=>{e.name=e.id==='hq'?'指挥中心':(defs[e.id]?.name||'');});
+    cam.x=vw/2-360;cam.y=vh/2-350;cam.zoom=Math.min(1,Math.max(.55,vw/1000));
+    started=true;$('#modal').hidden=true;$('#power').textContent='交战中';renderActions();hud();say('摧毁敌方指挥中心！');
+  }
+  function resize(){const r=canvas.getBoundingClientRect();vw=r.width;vh=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(vw*dpr);canvas.height=Math.round(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
+  function world(p){return{x:(p.x-cam.x)/cam.zoom,y:(p.y-cam.y)/cam.zoom};}
+  function screen(x,y){return{x:x*cam.zoom+cam.x,y:y*cam.zoom+cam.y};}
+  function dimensions(e){return e.kind==='building'||e.id==='hq'?{w:e.w||132,h:e.h||100}:{w:e.id==='tank'?48:28,h:e.id==='tank'?32:30};}
+  function hit(p){let best=null,bd=Infinity;for(const e of [...entities].reverse()){if(e.hp<=0)continue;const d=dimensions(e),inside=p.x>=e.x-d.w/2-8&&p.x<=e.x+d.w/2+8&&p.y>=e.y-d.h/2-8&&p.y<=e.y+d.h/2+8;if(inside&&Math.abs(e.y-p.y)<bd){best=e;bd=Math.abs(e.y-p.y)}}return best;}
+  function draw(){
+    if(!vw||!vh)return;ctx.clearRect(0,0,vw,vh);ctx.fillStyle='#111b21';ctx.fillRect(0,0,vw,vh);ctx.save();ctx.translate(cam.x,cam.y);ctx.scale(cam.zoom,cam.zoom);
+    ctx.fillStyle='#1c2a2a';ctx.fillRect(0,0,W,H);
+    for(let y=0;y<H;y+=64)for(let x=0;x<W;x+=64){const n=((x*7+y*13)%11);ctx.fillStyle=n<2?'#253532':n<5?'#202f2d':'#1c2a2a';ctx.fillRect(x+1,y+1,62,62);if(n===0){ctx.fillStyle='#314039';ctx.beginPath();ctx.arc(x+32,y+30,8,0,7);ctx.fill();}}
+    // Central river and bridges
+    ctx.fillStyle='#183846';ctx.fillRect(830,0,110,H);ctx.fillStyle='#796f58';ctx.fillRect(824,270,122,95);ctx.fillRect(824,795,122,95);
+    // Ore fields
+    for(let i=0;i<38;i++){const x=620+(i%7)*24,y=235+Math.floor(i/7)*24;ctx.fillStyle='#efaa42';ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x+9,y);ctx.lineTo(x,y+9);ctx.lineTo(x-9,y);ctx.fill();}
+    for(let i=0;i<30;i++){const x=1120+(i%6)*25,y=805+Math.floor(i/6)*24;ctx.fillStyle='#efaa42';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();}
+    // Bases
+    for(const e of entities){if(e.hp<=0)continue;const d=dimensions(e),enemy=e.team==='enemy',col=colors[e.team];ctx.save();ctx.translate(e.x,e.y);
+      if(e.kind==='building'||e.id==='hq'){
+        ctx.fillStyle='#0007';ctx.fillRect(-d.w/2+6,-d.h/2+11,d.w,d.h);ctx.fillStyle=enemy?'#46272c':'#233c4d';ctx.fillRect(-d.w/2,-d.h/2,d.w,d.h);
+        ctx.strokeStyle=col;ctx.lineWidth=e.selected?4:2;ctx.strokeRect(-d.w/2,-d.h/2,d.w,d.h);
+        ctx.fillStyle=enemy?'#b7464f':'#3182a5';ctx.fillRect(-d.w/2+7,-d.h/2+7,d.w-14,d.h*.34);
+        ctx.fillStyle='#eef7ff';ctx.font=`bold ${e.id==='hq'?15:12}px system-ui`;ctx.textAlign='center';ctx.fillText(e.id==='hq'?'指挥中心':e.name,0,d.h/2+18);
+        if(e.id==='turret'){ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,12,0,7);ctx.fill();ctx.strokeStyle='#e7f4ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(enemy?-22:22,-12);ctx.stroke();}
+        else {ctx.fillStyle=col;ctx.fillRect(-5,-5,10,10);}
+      }else{
+        ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,10,d.w*.7,d.h*.32,0,0,7);ctx.fill();
+        if(e.id==='tank'){ctx.fillStyle=enemy?'#7b373c':'#33738b';ctx.fillRect(-22,-11,44,22);ctx.fillStyle=enemy?'#b8434a':'#55b6cf';ctx.fillRect(-12,-9,24,17);ctx.strokeStyle='#cadde2';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(4,-2);ctx.lineTo(27,-9);ctx.stroke();}
+        else {ctx.fillStyle=enemy?'#d75058':'#45b9e8';ctx.beginPath();ctx.arc(0,-3,10,0,7);ctx.fill();ctx.fillStyle='#e9d8bd';ctx.fillRect(-5,-11,10,7);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(3,-2);ctx.lineTo(18,-7);ctx.stroke();}
+      }
+      if(e.selected){ctx.strokeStyle='#a5edff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,d.h/2+3,d.w*.55,8,0,0,7);ctx.stroke();}
+      ctx.fillStyle='#10151c';ctx.fillRect(-d.w*.44,-d.h/2-12,d.w*.88,5);ctx.fillStyle=e.hp/e.max>.55?'#43d68a':'#ffb545';ctx.fillRect(-d.w*.44,-d.h/2-12,d.w*.88*Math.max(0,e.hp/e.max),5);ctx.restore();
+    }
+    for(const s of shots){ctx.strokeStyle=s.team==='enemy'?'#ff7379':'#8de6ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.tx,s.ty);ctx.stroke();}
+    for(const p of particles){ctx.globalAlpha=p.life/p.max;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,5+(1-p.life/p.max)*15,0,7);ctx.fill();ctx.globalAlpha=1;}
+    if(pending&&pointer){const p=world(pointer),d=defs[pending];ctx.globalAlpha=.6;ctx.strokeStyle='#58e9a1';ctx.setLineDash([6,5]);ctx.strokeRect(p.x-d.w/2,p.y-d.h/2,d.w,d.h);ctx.setLineDash([]);ctx.globalAlpha=1;}
+    ctx.restore();
+    if(drag&&drag.moved){ctx.strokeStyle='#53d5ff';ctx.fillStyle='#35bfff25';ctx.fillRect(drag.x,drag.y,pointer.x-drag.x,pointer.y-drag.y);ctx.strokeRect(drag.x,drag.y,pointer.x-drag.x,pointer.y-drag.y);}
+    drawMini();
+  }
+  function drawMini(){if(!mctx)return;mctx.clearRect(0,0,mini.width,mini.height);mctx.fillStyle='#13211f';mctx.fillRect(0,0,mini.width,mini.height);for(const e of entities){if(e.hp<=0)continue;mctx.fillStyle=colors[e.team];mctx.fillRect(e.x/W*mini.width-2,e.y/H*mini.height-2,e.id==='hq'?7:4,e.id==='hq'?7:4);}const a=world({x:0,y:0}),b=world({x:vw,y:vh});mctx.strokeStyle='#effaff';mctx.strokeRect(a.x/W*mini.width,a.y/H*mini.height,(b.x-a.x)/W*mini.width,(b.y-a.y)/H*mini.height);}
+  function renderActions(){
+    const root=$('#actions');root.innerHTML='';
+    for(const [id,d]of Object.entries(defs)){const btn=document.createElement('button');btn.className='action';btn.innerHTML=`<span class="icon">${d.icon}</span><strong>${d.name}</strong><small>${d.cost} 资金</small>`;btn.disabled=credits<d.cost||ended;btn.onclick=()=>order(id);root.appendChild(btn);}
+  }
+  function hud(){
+    $('#credits').textContent=Math.floor(credits).toLocaleString('zh-CN');
+    $('#selection').innerHTML=`<small>当前选中</small>${selected.length?selected.map(e=>`${e.name||'部队'} · ${Math.max(0,Math.ceil(e.hp))}/${e.max} HP`).join('<br>'):'点击己方部队以指挥'}`;
+    $('#cancel').hidden=!pending;renderActions();
+  }
+  function say(text){const t=$('#toast');t.textContent=text;t.style.opacity=1;toastTimer=2.2;}
+  function order(id){const d=defs[id];if(!started||ended)return;if(credits<d.cost){say('资金不足，稍后再试');return;}credits-=d.cost;if(d.kind==='building'){pending=id;say(`选择地图上的空地部署${d.name}`);}else{let home=entities.find(e=>e.hp>0&&e.team==='allies'&&(e.id==='barracks'||e.id==='hq'));const unit=fresh(id,'allies',home.x+55,home.y+70);unit.name=d.name;unit.target=null;entities.push(unit);say(`${d.name} 已投入战场`);}hud();}
+  function clearSelection(){selected.forEach(e=>e.selected=false);selected=[];}
+  function select(e){clearSelection();if(e&&e.team==='allies'){selected=[e];e.selected=true;}hud();}
+  function issue(p){if(pending){const d=defs[pending];if(p.x<30||p.y<30||p.x>W-30||p.y>H-30||entities.some(e=>e.hp>0&&Math.abs(e.x-p.x)<d.w*.8&&Math.abs(e.y-p.y)<d.h*.8)){say('此处无法部署，请选一块空地');return;}const b=fresh(pending,'allies',p.x,p.y);b.name=d.name;entities.push(b);pending=null;say(`${d.name} 建造完成`);hud();return;}
+    const target=hit(p);if(target&&target.team==='enemy'){selected.forEach(e=>{e.target=target;e.move=null;});say('已下达攻击指令');return;}
+    if(selected.length){selected.forEach((e,i)=>{if(e.kind==='building')return;e.target=null;e.move={x:p.x+(i%3-1)*25,y:p.y+(Math.floor(i/3))*25};});say(target?'目标点已更新':'部队正在移动');}
+    else select(target);
+  }
+  function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+  canvas.addEventListener('pointerdown',e=>{if(!started)return;canvas.setPointerCapture(e.pointerId);pointer=point(e);drag={x:pointer.x,y:pointer.y,camx:cam.x,camy:cam.y,moved:false,button:e.button,isMouse:e.pointerType==='mouse'};});
+  canvas.addEventListener('pointermove',e=>{pointer=point(e);if(!drag)return;const dx=pointer.x-drag.x,dy=pointer.y-drag.y;if(Math.hypot(dx,dy)>9)drag.moved=true;if(drag.moved&&drag.button===0&&!pending&&!drag.isMouse){cam.x=drag.camx+dx;cam.y=drag.camy+dy;}draw();});
+  canvas.addEventListener('pointerup',e=>{if(!drag)return;const p=point(e),wasMoved=drag.moved,button=drag.button;pointer=p;
+    if(wasMoved&&button===0&&!pending&&drag.isMouse){const x1=Math.min(drag.x,p.x),x2=Math.max(drag.x,p.x),y1=Math.min(drag.y,p.y),y2=Math.max(drag.y,p.y);const found=entities.filter(u=>u.hp>0&&u.team==='allies'&&u.kind!=='building'&&u.id!=='hq').filter(u=>{const s=screen(u.x,u.y);return s.x>=x1&&s.x<=x2&&s.y>=y1&&s.y<=y2;});if(found.length){clearSelection();selected=found;found.forEach(u=>u.selected=true);hud();}}
+    else if(wasMoved&&button===0&&!pending&&!drag.isMouse){/* touch drag pans the battlefield */}
+    else if(button===2){if(!pending)issue(world(p));}
+    else if(button===0){const w=world(p),eHit=hit(w);if(pending)issue(w);else if(eHit&&eHit.team==='allies')select(eHit);else if(selected.length)issue(w);else select(eHit);}
+    drag=null;draw();
+  });
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('wheel',e=>{if(!started)return;e.preventDefault();const p=point(e),before=world(p);cam.zoom=Math.max(.55,Math.min(1.6,cam.zoom*(e.deltaY<0?1.1:.91)));cam.x=p.x-before.x*cam.zoom;cam.y=p.y-before.y*cam.zoom;draw();},{passive:false});
+  $('#cancel').onclick=()=>{if(pending)credits+=defs[pending].cost;pending=null;hud();};
+  $('#guard').onclick=()=>{selected.forEach(e=>e.guard=!e.guard);$('#guard').classList.toggle('active');};
+  $('#stop').onclick=()=>{selected.forEach(e=>{e.move=null;e.target=null;});say('部队已停止');};
+  $('#menu').onclick=()=>{started=false;paused=true;$('#modalTitle').textContent='暂停';$('#modalText').innerHTML='准备好后继续指挥你的部队。<br>战局会在暂停期间停止。';$('#start').textContent='继续游戏';$('#modal').hidden=false;};
+  $('#start').onclick=()=>{if(paused){paused=false;started=true;$('#modal').hidden=true;}else{if(ended||!started){$('#modalTitle').textContent='代号：赤色黎明';$('#modalText').innerHTML='星穹盟军已在前线建立基地。训练部队、扩展战力，摧毁敌方指挥中心！<br>手机与电脑均可游玩。';reset();}}};
+  window.addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='Escape'&&pending){credits+=defs[pending].cost;pending=null;hud();}if(e.code==='KeyS')$('#stop').click();});
+  window.addEventListener('keyup',e=>keys.delete(e.code));
+  window.addEventListener('resize',resize);
+  function update(dt){
+    if(!started||ended)return;elapsed+=dt;credits+=dt*2.7;
+    if(keys.has('KeyA')||keys.has('ArrowLeft'))cam.x+=360*dt;if(keys.has('KeyD')||keys.has('ArrowRight'))cam.x-=360*dt;if(keys.has('KeyW')||keys.has('ArrowUp'))cam.y+=360*dt;if(keys.has('KeyS')||keys.has('ArrowDown'))cam.y-=360*dt;
+    if(elapsed>spawnTimer){spawnTimer+=26;const hq=entities.find(e=>e.team==='enemy'&&e.id==='hq'&&e.hp>0);if(hq){const e=fresh(Math.random()<.65?'infantry':'tank','enemy',hq.x-90,hq.y+90);e.name=defs[e.id].name;e.target=entities.find(a=>a.team==='allies'&&a.hp>0&&a.id==='hq');entities.push(e);}}
+    for(const e of entities){if(e.hp<=0)continue;e.cd-=dt;e.flash=Math.max(0,e.flash-dt);
+      if(e.kind==='building'&&e.id!=='turret'&&e.team==='allies'&&e.id==='refinery'){} 
+      if(e.id==='turret'&&e.team==='allies'&&e.cd<=0){const t=nearest(e,220);if(t){fire(e,t,32);e.cd=.8;}}
+      if(e.kind==='unit'||e.team==='enemy'&&(e.id==='infantry'||e.id==='tank')){
+        if(!e.target||e.target.hp<=0){e.target=nearest(e,e.range+80);}
+        if(e.target&&e.target.hp>0){const dx=e.target.x-e.x,dy=e.target.y-e.y,d=Math.hypot(dx,dy);if(d<=e.range){e.move=null;if(e.cd<=0){fire(e,e.target,e.damage);e.cd=e.rate;}}else if(e.move||e.team==='enemy'||!e.guard){const goal=e.move||e.target;if(d>3){e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;if(e.move&&Math.hypot(goal.x-e.x,goal.y-e.y)<9)e.move=null;}}}
+        else if(e.move){const dx=e.move.x-e.x,dy=e.move.y-e.y,d=Math.hypot(dx,dy);if(d<5)e.move=null;else{e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;}}
+      }
+    }
+    for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;if(s.life<=0){if(s.target.hp>0){s.target.hp-=s.damage;s.target.flash=.12;if(s.target.hp<=0){s.target.hp=0;particles.push({x:s.target.x,y:s.target.y,life:.5,max:.5,color:s.team==='enemy'?'#ff7474':'#89e6ff'});}}shots.splice(i,1);}}
+    for(let i=particles.length-1;i>=0;i--){particles[i].life-=dt;if(particles[i].life<=0)particles.splice(i,1);}
+    entities=entities.filter(e=>e.hp>0||e.id==='hq');
+    if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').style.opacity=0;}
+    const enemyHQ=entities.find(e=>e.id==='hq'&&e.team==='enemy'),allyHQ=entities.find(e=>e.id==='hq'&&e.team==='allies');
+    if(enemyHQ.hp<=0||allyHQ.hp<=0){ended=true;started=false;$('#modalTitle').textContent=enemyHQ.hp<=0?'战略胜利！':'战线溃败';$('#modalText').textContent=enemyHQ.hp<=0?'赤潮联军指挥中心已被摧毁，星穹盟军取得胜利！':'我方指挥中心已沦陷，重新集结部队再战。';$('#start').textContent='重新开始';$('#modal').hidden=false;}
+    if(Math.floor(elapsed)%2===0&&Math.floor(elapsed)!==update.lastHud){update.lastHud=Math.floor(elapsed);hud();}
+  }
+  function nearest(e,range){let best=null,dist=range;for(const t of entities){if(t.hp<=0||t.team===e.team)continue;const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<dist){dist=d;best=t;}}return best;}
+  function fire(e,t,damage){shots.push({x:e.x,y:e.y,tx:t.x,ty:t.y,target:t,damage,team:e.team,life:.19});}
+  function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(frame);}
+  resize();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
